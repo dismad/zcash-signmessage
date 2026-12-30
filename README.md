@@ -53,7 +53,7 @@ SIG=$(./target/release/zcash-signmessage sign --key "$KEY" --message "$MSG")
 ./target/release/zcash-signmessage verify --address "$ADDR" --signature "$SIG" --message "$MSG"
 ```
 
-The message format is `Zcash Signed Message:\n` + CompactSize length + message, double-SHA256, recoverable ECDSA (header 31 + recid).
+The message format is CompactSize length (22) + `Zcash Signed Message:\n` + CompactSize length + message, double-SHA256, recoverable ECDSA (header 31 + recid).
 
 
 ## Security
