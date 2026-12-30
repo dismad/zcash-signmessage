@@ -54,3 +54,8 @@ SIG=$(./target/release/zcash-signmessage sign --key "$KEY" --message "$MSG")
 ```
 
 The message format is `Zcash Signed Message:\n` + CompactSize length + message, double-SHA256, recoverable ECDSA (header 31 + recid).
+
+
+## Security
+
+This tool handles raw private keys and mnemonics. It does not encrypt them, does not zeroize all intermediate values, and is not audited. Use it only for small experimental amounts and on machines you control. Do not use it for production funds.
