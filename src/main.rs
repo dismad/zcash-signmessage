@@ -364,4 +364,48 @@ mod tests {
         }
         assert!(find_key(&master, TEST_ADDR, 0, 5).is_err());
     }
+
+    // A real Mainnet signature (forum t/60689, post 2) for the key that funded transaction
+    // 00092550facbea4ae62a6077fa1d53c5f88704404f77508ba0a2f2e7a0324932. Checked with separate code: the key it
+    // recovers is the one in that transaction's input script, so this vector does not come from this tool's signer.
+    const MAINNET_ADDR: &str = "t1XoBTEExWKptsXRUvYuKfYXi3oSeLuUkJF";
+    const MAINNET_PUBKEY: &str =
+        "02461ac6574b4ee69dad6cdd4b0fb1f44a0d6b165e5188e8fbc46f26b9e09675a0";
+    const MAINNET_MSG: &str = "I, dismad, created Zcash transaction 00092550facbea4ae62a6077fa1d53c5f88704404f77508ba0a2f2e7a0324932, which permanently removes 0.001 ZEC via ZIP 233 for the Network Sustainability Mechanism.";
+    const MAINNET_SIG: &str =
+        "IOre+xAb5f9CjkT32tzA60Gv7tEoFEw36syLJxFwVb77fI4v6gMVXuSOJQJ/WpH+Jlj3iy55KQd39GoJvxnf/no=";
+    // The first signature posted (post 1). It recovers t1LtWH2UqoFDzFHczWYAjXTFQFTmFRr4iwa, so it must not verify
+    // for the address it was posted with.
+    const POST1_ADDR: &str = "t1ZtGZPXidE82XSoRLdNQRPLwuqss7BFJ91";
+    const POST1_SIG: &str =
+        "IJKYiWw7vyvvS8sEg31QqRFVLR8QQno91jinHQIM9gh5Z8S/z+hw8ZJ0SIRyaauoPNcoqt8811AMY3nHs0yfxIw=";
+
+    #[test]
+    fn verifies_a_real_mainnet_signature() {
+        assert!(verify_message(MAINNET_ADDR, MAINNET_SIG, MAINNET_MSG).unwrap());
+        assert!(!verify_message(MAINNET_ADDR, MAINNET_SIG, "tampered").unwrap());
+        let bytes = B64.decode(MAINNET_SIG).unwrap();
+        let sig = RecoverableSignature::from_compact(
+            &bytes[1..],
+            RecoveryId::from_u8_masked(bytes[0] - 31),
+        )
+        .unwrap();
+        let key = sig
+            .recover_ecdsa(Message::from_digest(message_digest(MAINNET_MSG)))
+            .unwrap();
+        assert_eq!(hex::encode(key.serialize()), MAINNET_PUBKEY);
+    }
+
+    #[test]
+    fn rejects_the_first_posted_signature() {
+        assert!(!verify_message(POST1_ADDR, POST1_SIG, MAINNET_MSG).unwrap());
+        assert!(
+            verify_message(
+                "t1LtWH2UqoFDzFHczWYAjXTFQFTmFRr4iwa",
+                POST1_SIG,
+                MAINNET_MSG
+            )
+            .unwrap()
+        );
+    }
 }
